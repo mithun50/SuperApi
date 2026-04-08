@@ -15,12 +15,24 @@ process.stdin.resume();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// CORS — must be FIRST so browser preflight (OPTIONS) is answered before auth
+app.use((req, res, next) => {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-API-Key');
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
+
 app.use(express.json());
 
 // Health check (no auth required)
 app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
-// Apply API key auth to all CLI routes
+// API key auth for all CLI routes
 app.use(requireApiKey);
 
 app.use('/gemini', geminiRouter);
