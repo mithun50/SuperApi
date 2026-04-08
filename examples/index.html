@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuperApi Playground</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --border:    #2e3149;
+      --accent:    #6c63ff;
+      --accent-h:  #8b84ff;
+      --text:      #e2e4f0;
+      --muted:     #7a7e9a;
+      --success:   #4ade80;
+      --error:     #f87171;
+      --warning:   #fbbf24;
+      --radius:    10px;
+      --font:      'Inter', system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+    }
+    header .logo {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: .02em; }
+    header span { color: var(--muted); font-size: .8rem; margin-left: auto; }
+
+    /* ── Layout ── */
+    .container {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      flex: 1;
+      overflow: hidden;
+      height: calc(100vh - 57px);
+    }
+
+    /* ── Sidebar ── */
+    aside {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: .75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+
+    input, select, textarea {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: .875rem;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color .15s;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+
+    .model-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .model-btn {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: .8rem;
+      font-weight: 600;
+      padding: 10px 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: all .15s;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .model-btn .icon { font-size: 1.3rem; }
+    .model-btn:hover { border-color: var(--accent); color: var(--text); }
+    .model-btn.active { border-color: var(--accent); background: rgba(108,99,255,.15); color: var(--text); }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .toggle {
+      position: relative; width: 40px; height: 22px;
+    }
+    .toggle input { display: none; }
+    .toggle-track {
+      position: absolute; inset: 0;
+      background: var(--border);
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background .2s;
+    }
+    .toggle input:checked + .toggle-track { background: var(--accent); }
+    .toggle-thumb {
+      position: absolute; top: 3px; left: 3px;
+      width: 16px; height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform .2s;
+      pointer-events: none;
+    }
+    .toggle input:checked ~ .toggle-thumb { transform: translateX(18px); }
+
+    .send-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: .9rem;
+      font-weight: 700;
+      padding: 12px;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+      width: 100%;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .send-btn:hover { background: var(--accent-h); }
+    .send-btn:active { transform: scale(.97); }
+    .send-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .clear-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-size: .8rem;
+      padding: 8px;
+      cursor: pointer;
+      width: 100%;
+      transition: all .15s;
+    }
+    .clear-btn:hover { border-color: var(--error); color: var(--error); }
+
+    /* ── Main chat area ── */
+    main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      font-size: .8rem;
+    }
+    .toolbar .badge {
+      background: rgba(108,99,255,.2);
+      color: var(--accent-h);
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-weight: 600;
+    }
+    .toolbar .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .toolbar .status-dot.streaming { background: var(--success); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .message {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 100%;
+    }
+    .message .meta {
+      display: flex; align-items: center; gap: 8px;
+      font-size: .75rem; color: var(--muted);
+    }
+    .message .meta .role-tag {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .message.user .meta .role-tag { color: var(--accent-h); }
+    .message.assistant .meta .role-tag { color: var(--success); }
+    .message.error-msg .meta .role-tag { color: var(--error); }
+
+    .message .bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-size: .9rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .message.user .bubble {
+      border-color: rgba(108,99,255,.4);
+      background: rgba(108,99,255,.08);
+    }
+    .message.error-msg .bubble {
+      border-color: rgba(248,113,113,.4);
+      background: rgba(248,113,113,.08);
+      color: var(--error);
+    }
+
+    /* streaming cursor */
+    .cursor { display: inline-block; width: 2px; height: 1em; background: var(--success); margin-left: 2px; animation: blink .7s infinite; vertical-align: text-bottom; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--muted);
+      text-align: center;
+      padding: 40px;
+    }
+    .empty-state .big-icon { font-size: 3rem; }
+    .empty-state p { font-size: .9rem; max-width: 320px; line-height: 1.6; }
+
+    /* ── Raw request panel ── */
+    .raw-panel {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .raw-panel summary {
+      padding: 10px 20px;
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      letter-spacing: .05em;
+      text-transform: uppercase;
+    }
+    .raw-panel summary:hover { color: var(--text); }
+    .raw-panel pre {
+      margin: 0 20px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: .78rem;
+      color: var(--text);
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .container { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      aside { border-right: none; border-bottom: 1px solid var(--border); max-height: 50vh; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡</div>
+  <h1>SuperApi Playground</h1>
+  <span>Gemini · Qwen · Codex · Copilot</span>
+</header>
+
+<div class="container">
+  <!-- ── Sidebar ── -->
+  <aside>
+    <!-- Model picker -->
+    <div class="field-group">
+      <label>Model</label>
+      <div class="model-grid">
+        <button class="model-btn active" data-model="gemini">
+          <span class="icon">✦</span>Gemini
+        </button>
+        <button class="model-btn" data-model="qwen">
+          <span class="icon">🔮</span>Qwen
+        </button>
+        <button class="model-btn" data-model="codex">
+          <span class="icon">⌨️</span>Codex
+        </button>
+        <button class="model-btn" data-model="copilot">
+          <span class="icon">🐙</span>Copilot
+        </button>
+      </div>
+    </div>
+
+    <!-- API config -->
+    <div class="field-group">
+      <label>Base URL</label>
+      <input id="baseUrl" type="text" value="http://localhost:3000" placeholder="http://localhost:3000" />
+    </div>
+
+    <div class="field-group">
+      <label>API Key</label>
+      <input id="apiKey" type="password" value="superapi-dev-key" placeholder="your-secret-key" />
+    </div>
+
+    <!-- Optional model override -->
+    <div class="field-group">
+      <label>Model Override <small style="color:var(--muted);text-transform:none">(optional)</small></label>
+      <input id="modelOverride" type="text" placeholder="e.g. gemini-2.5-flash, gpt-5.4" />
+    </div>
+
+    <!-- System prompt (Qwen) -->
+    <div class="field-group" id="systemPromptGroup" style="display:none">
+      <label>System Prompt <small style="color:var(--muted);text-transform:none">(Qwen)</small></label>
+      <textarea id="systemPrompt" rows="3" placeholder="You are a helpful assistant..."></textarea>
+    </div>
+
+    <!-- Streaming toggle -->
+    <div class="field-group">
+      <div class="toggle-row">
+        <label style="text-transform:none;font-size:.85rem">Stream response (SSE)</label>
+        <label class="toggle">
+          <input type="checkbox" id="streamToggle" checked />
+          <div class="toggle-track"></div>
+          <div class="toggle-thumb"></div>
+        </label>
+      </div>
+    </div>
+
+    <button class="send-btn" id="sendBtn">
+      <span>▶</span> Send
+    </button>
+    <button class="clear-btn" id="clearBtn">✕ Clear chat</button>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main>
+    <div class="toolbar">
+      <span>Endpoint:</span>
+      <span class="badge" id="endpointBadge">POST /chat</span>
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusLabel" style="color:var(--muted)">idle</span>
+    </div>
+
+    <div class="messages" id="messages">
+      <div class="empty-state" id="emptyState">
+        <div class="big-icon">⚡</div>
+        <strong>SuperApi Playground</strong>
+        <p>Pick a model, enter your API key, type a prompt, and hit Send. Responses stream live via SSE.</p>
+      </div>
+    </div>
+
+    <details class="raw-panel" id="rawPanel">
+      <summary>Last Request / Response</summary>
+      <pre id="rawOutput">No request sent yet.</pre>
+    </details>
+  </main>
+</div>
+
+<!-- Prompt input is inside main (fixed bottom) — actually we put it in sidebar via send btn -->
+<!-- Floating prompt bar -->
+<style>
+  .prompt-bar {
+    position: fixed;
+    bottom: 0; left: 280px; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+  .prompt-bar textarea {
+    flex: 1;
+    min-height: 44px;
+    max-height: 160px;
+    resize: none;
+    overflow-y: auto;
+    line-height: 1.5;
+  }
+  .prompt-bar .go-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 10px 20px;
+    font-weight: 700;
+    font-size: .9rem;
+    cursor: pointer;
+    white-space: nowrap;
+    height: 44px;
+    transition: background .15s;
+  }
+  .prompt-bar .go-btn:hover { background: var(--accent-h); }
+  .prompt-bar .go-btn:disabled { opacity: .5; cursor: not-allowed; }
+  main { padding-bottom: 72px; }
+  @media (max-width: 640px) {
+    .prompt-bar { left: 0; }
+  }
+</style>
+
+<div class="prompt-bar">
+  <textarea id="promptInput" placeholder="Ask anything… (Shift+Enter for newline, Enter to send)" rows="1"></textarea>
+  <button class="go-btn" id="goBtn">Send ▶</button>
+</div>
+
+<script>
+  // ── State ──
+  let selectedModel = 'gemini';
+  let currentReader = null;
+
+  const $ = id => document.getElementById(id);
+  const messagesEl  = $('messages');
+  const emptyState  = $('emptyState');
+  const statusDot   = $('statusDot');
+  const statusLabel = $('statusLabel');
+  const rawOutput   = $('rawOutput');
+  const endpointBadge = $('endpointBadge');
+
+  // ── Model buttons ──
+  document.querySelectorAll('.model-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.model-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedModel = btn.dataset.model;
+      endpointBadge.textContent = `POST /chat → ${selectedModel}`;
+      $('systemPromptGroup').style.display = selectedModel === 'qwen' ? '' : 'none';
+    });
+  });
+
+  // ── Auto-resize prompt textarea ──
+  const promptInput = $('promptInput');
+  promptInput.addEventListener('input', () => {
+    promptInput.style.height = 'auto';
+    promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + 'px';
+  });
+
+  // Enter to send, Shift+Enter for newline
+  promptInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendRequest(); }
+  });
+
+  $('sendBtn').addEventListener('click', sendRequest);
+  $('goBtn').addEventListener('click', sendRequest);
+  $('clearBtn').addEventListener('click', () => {
+    messagesEl.innerHTML = '';
+    messagesEl.appendChild(emptyState);
+    emptyState.style.display = '';
+    rawOutput.textContent = 'No request sent yet.';
+  });
+
+  // ── Add message bubble ──
+  function addMessage(role, text = '') {
+    if (emptyState.parentNode) emptyState.style.display = 'none';
+    const div = document.createElement('div');
+    div.className = `message ${role === 'user' ? 'user' : role === 'error' ? 'error-msg' : 'assistant'}`;
+
+    const now = new Date().toLocaleTimeString();
+    div.innerHTML = `
+      <div class="meta">
+        <span class="role-tag">${role === 'user' ? 'You' : role === 'error' ? 'Error' : selectedModel}</span>
+        <span>${now}</span>
+      </div>
+      <div class="bubble"></div>
+    `;
+    const bubble = div.querySelector('.bubble');
+    bubble.textContent = text;
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return bubble;
+  }
+
+  // ── Set status ──
+  function setStatus(state, label) {
+    statusDot.className = 'status-dot' + (state === 'streaming' ? ' streaming' : '');
+    statusLabel.textContent = label;
+  }
+
+  // ── Main send logic ──
+  async function sendRequest() {
+    const prompt = promptInput.value.trim();
+    if (!prompt) return;
+
+    const baseUrl     = $('baseUrl').value.replace(/\/$/, '');
+    const apiKey      = $('apiKey').value.trim();
+    const stream      = $('streamToggle').checked;
+    const modelOverride = $('modelOverride').value.trim();
+    const systemPrompt  = $('systemPrompt').value.trim();
+
+    if (!apiKey) { alert('Please enter your API key.'); return; }
+
+    // Disable UI
+    $('sendBtn').disabled = true;
+    $('goBtn').disabled = true;
+    promptInput.value = '';
+    promptInput.style.height = 'auto';
+
+    // Show user message
+    addMessage('user', prompt);
+
+    // Build request body
+    const body = { prompt, model: selectedModel, stream };
+    if (modelOverride) body.model_override = modelOverride;
+    if (selectedModel === 'qwen' && systemPrompt) body.system_prompt = systemPrompt;
+
+    // Show raw request
+    rawOutput.textContent = `POST ${baseUrl}/chat\nX-API-Key: ${apiKey}\n\n${JSON.stringify(body, null, 2)}`;
+
+    setStatus('streaming', 'connecting…');
+
+    try {
+      const res = await fetch(`${baseUrl}/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Key': apiKey,
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ error: res.statusText }));
+        addMessage('error', `${res.status}: ${err.error || res.statusText}`);
+        setStatus('', 'error');
+        rawOutput.textContent += `\n\n── Response ──\n${res.status} ${JSON.stringify(err)}`;
+        return;
+      }
+
+      if (stream) {
+        // ── SSE streaming ──
+        const bubble = addMessage('assistant');
+        const cursor = document.createElement('span');
+        cursor.className = 'cursor';
+        bubble.appendChild(cursor);
+        setStatus('streaming', 'streaming…');
+
+        let fullText = '';
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        currentReader = reader;
+        let buffer = '';
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split('\n');
+          buffer = lines.pop(); // keep incomplete line
+
+          for (const line of lines) {
+            if (!line.startsWith('data:')) continue;
+            const payload = line.slice(5).trim();
+            if (payload === '[DONE]') break;
+            try {
+              const parsed = JSON.parse(payload);
+              if (parsed.text) {
+                fullText += parsed.text;
+                bubble.textContent = fullText;
+                bubble.appendChild(cursor);
+                messagesEl.scrollTop = messagesEl.scrollHeight;
+              }
+              if (parsed.error) {
+                fullText += `\n[stderr] ${parsed.error}`;
+                bubble.textContent = fullText;
+                bubble.appendChild(cursor);
+              }
+            } catch { /* skip malformed */ }
+          }
+        }
+
+        cursor.remove();
+        rawOutput.textContent += `\n\n── Streamed Response ──\n${fullText}`;
+        setStatus('', 'done');
+      } else {
+        // ── Non-streaming JSON ──
+        setStatus('', 'waiting…');
+        const data = await res.json();
+        addMessage('assistant', data.response || JSON.stringify(data));
+        rawOutput.textContent += `\n\n── Response ──\n${JSON.stringify(data, null, 2)}`;
+        setStatus('', 'done');
+      }
+    } catch (err) {
+      addMessage('error', err.message);
+      rawOutput.textContent += `\n\n── Error ──\n${err.message}`;
+      setStatus('', 'error');
+    } finally {
+      $('sendBtn').disabled = false;
+      $('goBtn').disabled = false;
+      currentReader = null;
+    }
+  }
+</script>
+</body>
+</html>
