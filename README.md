@@ -81,7 +81,7 @@ npm run dev
 
 Server output:
 ```
-SuperApi running on http://localhost:3000
+SuperApi running on http://127.0.0.1:3001
 Available endpoints: POST /gemini | /qwen | /codex | /copilot | /chat
 ```
 
@@ -208,12 +208,12 @@ Content-Type: `application/json`
 
 ### Health check
 ```bash
-curl http://localhost:3000/health
+curl http://127.0.0.1:3001/health
 ```
 
 ### Gemini — non-streaming
 ```bash
-curl -s -X POST http://localhost:3000/gemini \
+curl -s -X POST http://127.0.0.1:3001/gemini \
   -H "X-API-Key: your-secret-key-here" \
   -H "Content-Type: application/json" \
   -d '{"prompt": "What is 2+2?", "stream": false}'
@@ -221,7 +221,7 @@ curl -s -X POST http://localhost:3000/gemini \
 
 ### Gemini — streaming (SSE)
 ```bash
-curl -N -X POST http://localhost:3000/gemini \
+curl -N -X POST http://127.0.0.1:3001/gemini \
   -H "X-API-Key: your-secret-key-here" \
   -H "Content-Type: application/json" \
   -d '{"prompt": "Explain quantum entanglement in simple terms"}'
@@ -229,7 +229,7 @@ curl -N -X POST http://localhost:3000/gemini \
 
 ### Qwen — with system prompt
 ```bash
-curl -N -X POST http://localhost:3000/qwen \
+curl -N -X POST http://127.0.0.1:3001/qwen \
   -H "X-API-Key: your-secret-key-here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -241,7 +241,7 @@ curl -N -X POST http://localhost:3000/qwen \
 
 ### Codex — with model override
 ```bash
-curl -s -X POST http://localhost:3000/codex \
+curl -s -X POST http://127.0.0.1:3001/codex \
   -H "X-API-Key: your-secret-key-here" \
   -H "Content-Type: application/json" \
   -d '{"prompt": "Write a binary search in Python", "model": "gpt-5.4", "stream": false}'
@@ -249,7 +249,7 @@ curl -s -X POST http://localhost:3000/codex \
 
 ### Copilot — streaming
 ```bash
-curl -N -X POST http://localhost:3000/copilot \
+curl -N -X POST http://127.0.0.1:3001/copilot \
   -H "X-API-Key: your-secret-key-here" \
   -H "Content-Type: application/json" \
   -d '{"prompt": "Review my last git commit and suggest improvements"}'
@@ -257,7 +257,7 @@ curl -N -X POST http://localhost:3000/copilot \
 
 ### Unified /chat endpoint
 ```bash
-curl -N -X POST http://localhost:3000/chat \
+curl -N -X POST http://127.0.0.1:3001/chat \
   -H "X-API-Key: your-secret-key-here" \
   -H "Content-Type: application/json" \
   -d '{
@@ -269,7 +269,7 @@ curl -N -X POST http://localhost:3000/chat \
 
 ### 401 Unauthorized (wrong key)
 ```bash
-curl -s -X POST http://localhost:3000/gemini \
+curl -s -X POST http://127.0.0.1:3001/gemini \
   -H "X-API-Key: wrong-key" \
   -H "Content-Type: application/json" \
   -d '{"prompt": "hi"}'
@@ -283,7 +283,7 @@ curl -s -X POST http://localhost:3000/gemini \
 ### Streaming with EventSource-style fetch
 ```js
 async function streamSuperApi(prompt, model = 'gemini') {
-  const res = await fetch('http://localhost:3000/chat', {
+  const res = await fetch('http://127.0.0.1:3001/chat', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -317,7 +317,7 @@ streamSuperApi('Explain closures in JavaScript', 'qwen');
 
 ### Non-streaming
 ```js
-const res = await fetch('http://localhost:3000/codex', {
+const res = await fetch('http://127.0.0.1:3001/codex', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
@@ -341,10 +341,10 @@ A ready-made browser playground is included at `examples/index.html`.
 2. Open `examples/index.html` in your browser (double-click, or serve it):
    ```bash
    # Using Python
-   python3 -m http.server 8080 --directory examples
-   # Then open http://localhost:8080
+   python3 -m http.server 8081 --directory examples
+   # Then open http://127.0.0.1:8081
    ```
-3. Set your **Base URL** (`http://localhost:3000`) and **API Key**
+3. Set your **Base URL** (`http://127.0.0.1:3001`) and **API Key**
 4. Pick a model, type a prompt, hit **Send**
 
 **Features:**
